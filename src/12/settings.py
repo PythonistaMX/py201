@@ -7,7 +7,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Quick-start development settings - unsuitable for production
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'u-e8u-a-y!%oeerca9e@=x&i+8d@b%^g@)@^sg2=6do(@7#u&x'
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-not-a-secret")
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
@@ -64,7 +64,7 @@ DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3',
             'pythonista': {'ENGINE': 'django.db.backends.mysql',
                            'NAME': 'db_django',
                            'USER': 'root',
-                           'PASSWORD': '0p3n5t4ck',
+                           'PASSWORD': os.environ.get('MYSQL_PASSWORD', ''),
                            'HOST': 'localhost',
                            'PORT': 3306}
             }

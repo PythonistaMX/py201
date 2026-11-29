@@ -8,8 +8,20 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # See https://docs.djangoproject.com/en/2.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-with open('/home/oi/secreto.txt') as f:
-    SECRET_KEY = f.read().strip()
+# Prioridad: variable de entorno, archivo local secreto.txt, valor de desarrollo.
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    _rutas = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "secreto.txt"),
+        os.path.join(BASE_DIR, "secreto.txt"),
+    ]
+    for _ruta in _rutas:
+        if os.path.isfile(_ruta):
+            with open(_ruta) as fh:
+                SECRET_KEY = fh.read().strip()
+            break
+    else:
+        SECRET_KEY = "dev-only-not-a-secret"
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
@@ -67,7 +79,7 @@ WSGI_APPLICATION = 'tutorial.wsgi.application'
 DATABASES = {'default': {'ENGINE': 'django.db.backends.mysql',
                            'NAME': 'db_django',
                            'USER': 'root',
-                           'PASSWORD': '0p3n5t4ck',
+                           'PASSWORD': os.environ.get('MYSQL_PASSWORD', ''),
                            'HOST': 'localhost',
                            'PORT': 3306}}
 
