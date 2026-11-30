@@ -29,11 +29,21 @@
 * Despliegue de un proyecto.
 * Despliegue en AWS.
 
-## La máquina virtual de Pythonista<sup>®</sup>
+## Entorno de trabajo
 
-Los apuntes son notebooks de [Jupyter](https://jupyter.org/) con código ejecutable y están diseñados para acceder a una base de datos MySQL configuración específica. 
+El curso se practica en un [contenedor de desarrollo](https://containers.dev/) (`.devcontainer/`) o en GitHub Codespaces, con Python 3.15 y las dependencias fijadas en `requirements.txt`. La integración continua ejecuta pytest en Python 3.13, 3.14 y 3.15.
 
-Para poder aprovechar por completo el código de los apuntes, se recomienda descargar y ejecutar desde [VirtualBox](https://www.virtualbox.org/) la imagen que se encuentra disponible en https://pythonista.io/descargas/base/view.
+Para trabajo local sin contenedor:
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Por omisión, los ejemplos de base de datos usan SQLite. Si una lección requiere MySQL, defínelo en un archivo `.env` a partir de `.env.example`. El contenedor no levanta un servicio de MySQL.
+
+Las claves de Django (`DJANGO_SECRET_KEY`) y las contraseñas de base de datos (`MYSQL_PASSWORD`) no se versionan. Se leen de variables de entorno, con un valor de desarrollo que no es secreto.
 
 ## Descarga de los apuntes.
 
