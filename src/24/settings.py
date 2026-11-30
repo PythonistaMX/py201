@@ -8,20 +8,66 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # See https://docs.djangoproject.com/en/2.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# Prioridad: variable de entorno, archivo local secreto.txt, valor de desarrollo.
+# La clave se lee de DJANGO_SECRET_KEY (por ejemplo, en un archivo .env
+# que no se versiona). El archivo secreto.txt del repositorio es solo un
+# marcador; si alguien guarda una clave local ahí, se usa como respaldo.
+
+_MARCADOR_SECRETO = "CAMBIA_ESTE_VALOR"
+_VALOR_DESARROLLO = "dev-only-not-a-secret"
+
+
+def _cargar_archivo_env(ruta):
+    """Rellena os.environ con un .env sencillo, sin pisar variables ya definidas."""
+    if not os.path.isfile(ruta):
+        return
+    with open(ruta, encoding="utf-8") as fh:
+        for linea in fh:
+            texto_linea = linea.strip()
+            if not texto_linea or texto_linea.startswith("#") or "=" not in texto_linea:
+                continue
+            nombre, valor = texto_linea.split("=", 1)
+            nombre = nombre.strip()
+            valor = valor.strip()
+            if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in ("'", '"'):
+                valor = valor[1:-1]
+            if nombre and nombre not in os.environ:
+                os.environ[nombre] = valor
+
+
+def _clave_desde_archivo(ruta):
+    """Lee la primera línea útil de un archivo de clave. Ignora comentarios y el marcador."""
+    if not os.path.isfile(ruta):
+        return None
+    with open(ruta, encoding="utf-8") as fh:
+        for linea in fh:
+            texto_linea = linea.strip()
+            if not texto_linea or texto_linea.startswith("#"):
+                continue
+            if texto_linea == _MARCADOR_SECRETO:
+                return None
+            return texto_linea
+    return None
+
+
+_dir_settings = os.path.dirname(os.path.abspath(__file__))
+_repo_raiz = os.path.dirname(BASE_DIR)
+for _ruta_env in (
+    os.path.join(_repo_raiz, ".env"),
+    os.path.join(BASE_DIR, ".env"),
+):
+    _cargar_archivo_env(_ruta_env)
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
-    _rutas = [
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "secreto.txt"),
+    for _ruta_clave in (
+        os.path.join(_dir_settings, "secreto.txt"),
         os.path.join(BASE_DIR, "secreto.txt"),
-    ]
-    for _ruta in _rutas:
-        if os.path.isfile(_ruta):
-            with open(_ruta) as fh:
-                SECRET_KEY = fh.read().strip()
+    ):
+        SECRET_KEY = _clave_desde_archivo(_ruta_clave)
+        if SECRET_KEY:
             break
     else:
-        SECRET_KEY = "dev-only-not-a-secret"
+        SECRET_KEY = _VALOR_DESARROLLO
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
