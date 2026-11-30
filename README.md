@@ -43,7 +43,7 @@ pip install -r requirements.txt
 
 Por omisión, los ejemplos de base de datos usan SQLite. Si una lección requiere MySQL, defínelo en un archivo `.env` a partir de `.env.example`. El contenedor no levanta un servicio de MySQL.
 
-Las claves de Django (`DJANGO_SECRET_KEY`) y las contraseñas de base de datos (`MYSQL_PASSWORD`) no se versionan. Se leen de variables de entorno, con un valor de desarrollo que no es secreto.
+Las claves de Django (`DJANGO_SECRET_KEY`) y las contraseñas de base de datos (`MYSQL_PASSWORD`) no se versionan. Copia `.env.example` a `.env`, genera una clave (por ejemplo con `python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"`) y pégala en `DJANGO_SECRET_KEY`. No subas el archivo `.env` al repositorio. Si falta la clave, la aplicación no arranca.
 
 ## Descarga de los apuntes.
 

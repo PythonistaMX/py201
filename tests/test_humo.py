@@ -12,10 +12,11 @@ def test_importa_paquete(nombre):
     importlib.import_module(nombre)
 
 
-def test_django_con_sqlite_en_memoria():
+def test_django_con_sqlite_en_memoria(monkeypatch):
+    monkeypatch.setenv("DJANGO_SECRET_KEY", "solo-para-pruebas")
     if not settings.configured:
         settings.configure(
-            SECRET_KEY="dev-only-not-a-secret",
+            SECRET_KEY="solo-para-pruebas",
             INSTALLED_APPS=[
                 "django.contrib.contenttypes",
                 "django.contrib.auth",

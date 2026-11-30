@@ -1,5 +1,7 @@
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -8,12 +10,20 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # See https://docs.djangoproject.com/en/2.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# La clave se lee de DJANGO_SECRET_KEY (por ejemplo, en un archivo .env
-# que no se versiona). El archivo secreto.txt del repositorio es solo un
-# marcador; si alguien guarda una clave local ahí, se usa como respaldo.
+# Django firma sesiones y otros datos con esta clave. Cópiala desde
+# el entorno (DJANGO_SECRET_KEY), no la escribas aquí.
+#
+# Cómo cargarla:
+# 1. Copia .env.example a .env (ese archivo no se sube al repositorio).
+# 2. Genera una clave, por ejemplo:
+#      python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+# 3. Pégala en DJANGO_SECRET_KEY dentro de tu .env y no la compartas.
+#
+# El archivo secreto.txt del repositorio es solo un marcador.
+# Si alguien guarda una clave local ahí, se usa como respaldo;
+# si tampoco está, la aplicación no arranca.
 
 _MARCADOR_SECRETO = "CAMBIA_ESTE_VALOR"
-_VALOR_DESARROLLO = "dev-only-not-a-secret"
 
 
 def _cargar_archivo_env(ruta):
@@ -58,7 +68,8 @@ for _ruta_env in (
     _cargar_archivo_env(_ruta_env)
 
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
-if not SECRET_KEY:
+if not SECRET_KEY or SECRET_KEY == _MARCADOR_SECRETO:
+    SECRET_KEY = None
     for _ruta_clave in (
         os.path.join(_dir_settings, "secreto.txt"),
         os.path.join(BASE_DIR, "secreto.txt"),
@@ -66,8 +77,13 @@ if not SECRET_KEY:
         SECRET_KEY = _clave_desde_archivo(_ruta_clave)
         if SECRET_KEY:
             break
-    else:
-        SECRET_KEY = _VALOR_DESARROLLO
+
+if not SECRET_KEY or SECRET_KEY == _MARCADOR_SECRETO:
+    raise ImproperlyConfigured(
+        "Falta DJANGO_SECRET_KEY. Copia .env.example a .env, genera una clave "
+        'con: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())" '
+        "y pégala en DJANGO_SECRET_KEY. No subas el archivo .env al repositorio."
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
