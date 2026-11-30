@@ -1,5 +1,7 @@
 import os
 
+from django.core.exceptions import ImproperlyConfigured
+
 # Build paths inside the project like this: os.path.join(BASE_DIR, ...)
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -8,20 +10,80 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # See https://docs.djangoproject.com/en/2.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-# Prioridad: variable de entorno, archivo local secreto.txt, valor de desarrollo.
+# Django firma sesiones y otros datos con esta clave. Cópiala desde
+# el entorno (DJANGO_SECRET_KEY), no la escribas aquí.
+#
+# Cómo cargarla:
+# 1. Copia .env.example a .env (ese archivo no se sube al repositorio).
+# 2. Genera una clave, por ejemplo:
+#      python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+# 3. Pégala en DJANGO_SECRET_KEY dentro de tu .env y no la compartas.
+#
+# El archivo secreto.txt del repositorio es solo un marcador.
+# Si alguien guarda una clave local ahí, se usa como respaldo;
+# si tampoco está, la aplicación no arranca.
+
+_MARCADOR_SECRETO = "CAMBIA_ESTE_VALOR"
+
+
+def _cargar_archivo_env(ruta):
+    """Rellena os.environ con un .env sencillo, sin pisar variables ya definidas."""
+    if not os.path.isfile(ruta):
+        return
+    with open(ruta, encoding="utf-8") as fh:
+        for linea in fh:
+            texto_linea = linea.strip()
+            if not texto_linea or texto_linea.startswith("#") or "=" not in texto_linea:
+                continue
+            nombre, valor = texto_linea.split("=", 1)
+            nombre = nombre.strip()
+            valor = valor.strip()
+            if len(valor) >= 2 and valor[0] == valor[-1] and valor[0] in ("'", '"'):
+                valor = valor[1:-1]
+            if nombre and nombre not in os.environ:
+                os.environ[nombre] = valor
+
+
+def _clave_desde_archivo(ruta):
+    """Lee la primera línea útil de un archivo de clave. Ignora comentarios y el marcador."""
+    if not os.path.isfile(ruta):
+        return None
+    with open(ruta, encoding="utf-8") as fh:
+        for linea in fh:
+            texto_linea = linea.strip()
+            if not texto_linea or texto_linea.startswith("#"):
+                continue
+            if texto_linea == _MARCADOR_SECRETO:
+                return None
+            return texto_linea
+    return None
+
+
+_dir_settings = os.path.dirname(os.path.abspath(__file__))
+_repo_raiz = os.path.dirname(BASE_DIR)
+for _ruta_env in (
+    os.path.join(_repo_raiz, ".env"),
+    os.path.join(BASE_DIR, ".env"),
+):
+    _cargar_archivo_env(_ruta_env)
+
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
-if not SECRET_KEY:
-    _rutas = [
-        os.path.join(os.path.dirname(os.path.abspath(__file__)), "secreto.txt"),
+if not SECRET_KEY or SECRET_KEY == _MARCADOR_SECRETO:
+    SECRET_KEY = None
+    for _ruta_clave in (
+        os.path.join(_dir_settings, "secreto.txt"),
         os.path.join(BASE_DIR, "secreto.txt"),
-    ]
-    for _ruta in _rutas:
-        if os.path.isfile(_ruta):
-            with open(_ruta) as fh:
-                SECRET_KEY = fh.read().strip()
+    ):
+        SECRET_KEY = _clave_desde_archivo(_ruta_clave)
+        if SECRET_KEY:
             break
-    else:
-        SECRET_KEY = "dev-only-not-a-secret"
+
+if not SECRET_KEY or SECRET_KEY == _MARCADOR_SECRETO:
+    raise ImproperlyConfigured(
+        "Falta DJANGO_SECRET_KEY. Copia .env.example a .env, genera una clave "
+        'con: python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())" '
+        "y pégala en DJANGO_SECRET_KEY. No subas el archivo .env al repositorio."
+    )
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
